@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morfemika — interaktiv o'quv qo'llanmasi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#F7F8FC;
+    --ink:#1E2333;
+    --ink-soft:#5B6178;
+    --ink-faint:#9198AC;
+    --card:#FFFFFF;
+    --line:#E4E7F0;
+    --shadow: 0 10px 30px -14px rgba(30,35,51,.18);
+
+    --asos:#475569; --asos-bg:#EEF1F6;
+    --soz:#0D9488; --soz-bg:#E4F7F4;
+    --lug:#D97706; --lug-bg:#FCF0DC;
+    --snt:#7C3AED; --snt-bg:#F1EAFC;
+
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif; background:var(--bg); color:var(--ink);
+    min-height:100vh; -webkit-font-smoothing:antialiased; line-height:1.55;
+  }
+  .disp{font-family:'Sora',sans-serif;}
+  .mono{font-family:'Space Mono',monospace;}
+  .hidden{display:none !important;}
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  :focus-visible{outline:3px solid var(--lug); outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){*{transition:none !important; animation:none !important;}}
+
+  .btn{border:none;border-radius:10px;padding:12px 20px;font-weight:700;font-size:14.5px;transition:transform .12s ease, box-shadow .12s ease;}
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--ink);color:#fff;}
+  .btn-primary:hover{box-shadow:0 6px 16px rgba(30,35,51,.28);}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-teal{background:var(--soz);color:#fff;}
+  .btn-teal:hover{box-shadow:0 6px 16px rgba(13,148,136,.3);}
+  .btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink-soft);}
+  .btn-ghost:hover{border-color:var(--ink);color:var(--ink);}
+  .btn-sm{padding:8px 14px;font-size:13px;border-radius:8px;}
+
+  /* ---------- Login ---------- */
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .login-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:40px 34px 32px;text-align:center;}
+  .brand-blocks{display:flex;justify-content:center;gap:4px;margin-bottom:20px;}
+  .blk{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;font-size:13px;color:#fff;}
+  .login-card h1{font-size:26px;margin:0 0 8px;font-weight:800;}
+  .login-card .sub{color:var(--ink-soft);font-size:14px;margin:0 0 26px;line-height:1.5;}
+  .field-label{display:block;text-align:left;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:8px;}
+  input[type=text]{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink);letter-spacing:.02em;}
+  input[type=text]:focus{border-color:var(--soz);}
+  .err-msg{color:#C23B3B;font-size:13px;margin-top:10px;min-height:16px;font-weight:600;}
+  .login-foot{margin-top:22px;font-size:12px;color:var(--ink-faint);}
+
+  /* ---------- Topbar ---------- */
+  .topbar{position:sticky;top:0;z-index:30;background:rgba(247,248,252,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);}
+  .topbar-inner{max-width:1000px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;}
+  .brand .blocksmall{display:flex;gap:2px;}
+  .blocksmall .b{width:14px;height:14px;border-radius:4px;}
+  .topbar-right{display:flex;align-items:center;gap:12px;}
+  .who{font-size:13px;color:var(--ink-soft);}
+  .container{max-width:1000px;margin:0 auto;padding:36px 22px 70px;}
+
+  /* ---------- Hero / word blocks demo ---------- */
+  .hero{text-align:center;margin-bottom:34px;}
+  .hero h2{font-size:28px;margin:0 0 8px;font-weight:800;}
+  .hero p{color:var(--ink-soft);margin:0 0 22px;font-size:14.5px;}
+  .word-demo{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+  .wpiece{padding:12px 16px;border-radius:10px;color:#fff;font-family:'Space Mono',monospace;font-weight:700;font-size:15px;}
+  .wlegend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-faint);}
+  .wlegend span{display:inline-flex;align-items:center;gap:5px;}
+  .wlegend i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+
+  /* ---------- Progress ring ---------- */
+  .overall-box{display:flex;align-items:center;gap:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 24px;margin-bottom:30px;}
+  .ring{position:relative;width:66px;height:66px;flex:none;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring-track{fill:none;stroke:var(--line);stroke-width:6;}
+  .ring-fill{fill:none;stroke:var(--soz);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .5s ease;}
+  .ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;}
+  .overall-text h3{margin:0 0 2px;font-size:16px;}
+  .overall-text p{margin:0;font-size:13px;color:var(--ink-soft);}
+  .cert-cta{margin-left:auto;}
+
+  /* ---------- Topic list ---------- */
+  .topic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+  .topic-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease;position:relative;}
+  .topic-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px -14px rgba(30,35,51,.25);}
+  .topic-card .top-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .topic-card .ic{font-size:24px;}
+  .topic-card .kicker{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);}
+  .topic-card h4{margin:0 0 6px;font-size:16px;}
+  .topic-card p{margin:0;font-size:13px;color:var(--ink-soft);}
+  .done-badge{position:absolute;top:16px;right:16px;background:var(--soz-bg);color:var(--soz);font-size:11px;font-weight:800;padding:4px 9px;border-radius:20px;}
+
+  /* ---------- Topic page ---------- */
+  .back-link{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--ink-soft);font-weight:700;font-size:13.5px;margin-bottom:20px;padding:0;}
+  .back-link:hover{color:var(--ink);}
+  .topic-header{margin-bottom:26px;}
+  .topic-header .kicker{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--soz);margin-bottom:6px;}
+  .topic-header h1{font-size:28px;margin:0 0 8px;}
+  .topic-header p{color:var(--ink-soft);margin:0;font-size:14.5px;}
+
+  .step-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;margin-bottom:14px;}
+  .step-card .snum{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--asos-bg);color:var(--asos);font-family:'Space Mono',monospace;font-weight:700;font-size:12.5px;margin-right:10px;}
+  .step-card h3{display:inline;font-size:16.5px;}
+  .step-card .stext{margin:12px 0 0;font-size:14.5px;color:var(--ink);}
+  .step-tip{margin-top:14px;background:var(--lug-bg);border-left:3px solid var(--lug);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;color:#7a4d05;}
+  .step-tip b{color:var(--lug);}
+
+  /* ---------- Quiz ---------- */
+  .quiz-heading{margin:34px 0 16px;font-size:19px;display:flex;align-items:center;gap:8px;}
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:12px;}
+  .qcard .qn{font-family:'Space Mono',monospace;color:var(--ink-faint);font-size:12px;margin-bottom:6px;}
+  .qcard .qtext{font-weight:700;font-size:15px;margin-bottom:14px;}
+  .opts{display:grid;gap:9px;}
+  .opt-btn{text-align:left;padding:11px 15px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-size:14px;color:var(--ink);transition:border-color .12s ease, background .12s ease;}
+  .opt-btn:hover:not(:disabled){border-color:var(--soz);background:var(--soz-bg);}
+  .opt-btn:disabled{cursor:default;}
+  .opt-btn.correct{border-color:var(--soz);background:var(--soz-bg);color:#0b6e64;font-weight:700;}
+  .opt-btn.wrong{border-color:#C23B3B;background:#FBEAEA;color:#8f2b2b;font-weight:700;}
+  .opt-btn.dim{opacity:.5;}
+
+  .topic-complete-banner{margin-top:26px;text-align:center;padding:20px;border-radius:14px;background:var(--soz-bg);color:#0b6e64;font-weight:700;}
+
+  /* ---------- Certificate ---------- */
+  .cert-wrap{max-width:640px;margin:40px auto;}
+  .cert-card{background:var(--card);border:1.5px solid var(--lug);border-radius:20px;padding:50px 46px;position:relative;box-shadow:var(--shadow);}
+  .cert-card::before{content:"";position:absolute;inset:12px;border:1.5px solid var(--snt);border-radius:12px;opacity:.35;pointer-events:none;}
+  .cert-top{text-align:center;margin-bottom:8px;}
+  .cert-mark{width:56px;height:56px;margin:0 auto 14px;border-radius:14px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;font-size:13px;}
+  .cert-eyebrow{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--lug);text-align:center;}
+  .cert-title{font-size:30px;text-align:center;margin:8px 0 22px;font-weight:800;}
+  .cert-body{text-align:center;color:var(--ink-soft);line-height:1.8;margin-bottom:6px;}
+  .cert-name-field{font-family:'Sora',sans-serif;font-size:20px;font-weight:700;text-align:center;color:var(--ink);border:none;border-bottom:2px solid var(--soz);background:transparent;width:100%;max-width:380px;display:block;margin:18px auto 8px;padding:6px 4px;}
+  .cert-name-field:focus{outline:none;border-color:var(--snt);}
+  .cert-hint{text-align:center;font-size:11.5px;color:var(--ink-faint);margin-bottom:22px;}
+  .cert-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:32px;}
+  .cert-date{font-size:12.5px;color:var(--ink-faint);}
+  .cert-seal{width:60px;height:60px;border-radius:50%;border:2px solid var(--lug);color:var(--lug);display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:9px;font-weight:700;text-align:center;line-height:1.3;transform:rotate(-8deg);}
+  .cert-actions{display:flex;justify-content:center;gap:12px;margin-top:26px;}
+  @media print{
+    .topbar,.cert-actions,.cert-hint,.no-print{display:none !important;}
+    body{background:#fff;}
+    .container,.cert-wrap{padding:0;max-width:100%;margin:0;}
+  }
+
+  .loader{text-align:center;padding:60px 0;color:var(--ink-faint);}
+
+  @media (max-width:600px){
+    .container{padding:24px 16px 60px;}
+    .overall-box{flex-wrap:wrap;}
+    .cert-cta{margin-left:0;width:100%;}
+    .cert-card{padding:34px 22px;}
+    .cert-title{font-size:24px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script>
+/* ====================== CONFIG ====================== */
+const SUPABASE_URL = "https://ghlnxgxcjmtvgscnlanh.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdobG54Z3hjam10dmdzY25sYW5oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1ODU5NDQsImV4cCI6MjEwMzE2MTk0NH0.68KtiCnfYSm1Kh5ponGUb4lSUeFlvnh4eZbJaKJOw0s";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ====================== STATE ====================== */
+let state = {
+  user: null,
+  view: 'login',
+  topics: [],
+  progress: { completed: {}, quiz_answered: {} },
+  currentTopic: null,
+  loading: false,
+  loginError: '',
+};
+
+function esc(s){ return (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ====================== DATA ====================== */
+async function fetchTopics(){
+  const { data, error } = await sb.from('morfemika_topics').select('*').order('sort_order');
+  if(error){ console.error(error); return []; }
+  return data || [];
+}
+async function fetchProgress(code){
+  const { data, error } = await sb.from('morfemika_progress').select('*').eq('code', code).maybeSingle();
+  if(error){ console.error(error); return { completed:{}, quiz_answered:{} }; }
+  if(!data) return { completed:{}, quiz_answered:{} };
+  return { completed: data.completed || {}, quiz_answered: data.quiz_answered || {} };
+}
+async function saveProgress(){
+  const { error } = await sb.from('morfemika_progress').upsert({
+    code: state.user.code,
+    completed: state.progress.completed,
+    quiz_answered: state.progress.quiz_answered,
+    updated_at: new Date().toISOString(),
+  }, { onConflict:'code' });
+  if(error) console.error(error);
+}
+
+function computeOverall(){
+  const total = state.topics.length;
+  const done = state.topics.filter(t => state.progress.completed[t.id]).length;
+  return { done, total, pct: total ? Math.round((done/total)*100) : 0 };
+}
+
+/* ====================== RENDER ====================== */
+const root = document.getElementById('root');
+
+function render(){
+  if(state.view === 'login'){ root.innerHTML = renderLogin(); wireLogin(); return; }
+  let inner = '';
+  if(state.view === 'home') inner = renderHome();
+  else if(state.view === 'topic') inner = renderTopic();
+  else if(state.view === 'cert') inner = renderCert();
+
+  root.innerHTML = `
+    ${state.view !== 'cert' ? renderTopbar() : renderCertTopbar()}
+    <div class="container">${inner}</div>
+  `;
+  wireGlobal();
+}
+
+function renderTopbar(){
+  return `
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" data-nav="home" style="cursor:pointer;">
+          <div class="blocksmall">
+            <span class="b" style="background:var(--asos)"></span>
+            <span class="b" style="background:var(--soz)"></span>
+            <span class="b" style="background:var(--lug)"></span>
+            <span class="b" style="background:var(--snt)"></span>
+          </div>
+          Morfemika
+        </div>
+        <div class="topbar-right">
+          <span class="who">${esc(state.user.name)}</span>
+          ${state.view!=='home' ? `<button class="btn btn-ghost btn-sm" data-nav="home">🏠 Bosh sahifa</button>` : ''}
+          <button class="btn btn-ghost btn-sm" data-act="logout">Chiqish</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function renderCertTopbar(){
+  return `
+    <div class="topbar no-print">
+      <div class="topbar-inner">
+        <div class="brand">Morfemika</div>
+        <button class="btn btn-ghost btn-sm" data-nav="home">← Bosh sahifaga</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderLogin(){
+  return `
+    <div class="login-wrap">
+      <div class="login-card">
+        <div class="brand-blocks">
+          <div class="blk" style="background:var(--asos)">A</div>
+          <div class="blk" style="background:var(--soz)">S</div>
+          <div class="blk" style="background:var(--lug)">L</div>
+          <div class="blk" style="background:var(--snt)">Sn</div>
+        </div>
+        <h1 class="disp">Morfemika</h1>
+        <p class="sub">So'z yasovchi va shakl yasovchi qo'shimchalar bo'yicha interaktiv o'quv va attestatsiya tayyorgarlik qo'llanmasi</p>
+        <label class="field-label" for="login-code">Kirish kodingiz</label>
+        <input type="text" id="login-code" placeholder="Masalan: MTT-2026" autocomplete="off">
+        <button class="btn btn-primary" id="login-btn" style="width:100%;margin-top:16px;">${state.loading?'Tekshirilmoqda...':'Kirish'}</button>
+        <div class="err-msg">${esc(state.loginError)}</div>
+        <div class="login-foot">Kirish kodi administrator tomonidan beriladi. Kodingiz yo'q bo'lsa, MaktabHub administratoriga murojaat qiling.</div>
+      </div>
+    </div>
+  `;
+}
+function wireLogin(){
+  const input = document.getElementById('login-code');
+  const btn = document.getElementById('login-btn');
+  input.focus();
+  const submit = async ()=>{
+    const code = input.value.trim();
+    if(!code) return;
+    state.loading = true; state.loginError=''; render();
+    const { data, error } = await sb.from('mh_access_codes').select('*').eq('code', code).eq('active', true).maybeSingle();
+    state.loading = false;
+    if(error || !data){ state.loginError = "Kod topilmadi yoki faol emas."; render(); return; }
+    state.user = { code: data.code, name: data.name };
+    state.topics = await fetchTopics();
+    state.progress = await fetchProgress(data.code);
+    state.view = 'home';
+    render();
+  };
+  btn.addEventListener('click', submit);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+}
+
+function renderHome(){
+  const { done, total, pct } = computeOverall();
+  const circumference = 175.9;
+  const offset = circumference - (circumference*pct/100);
+
+  const wordDemo = `
+    <div class="word-demo">
+      <div class="wpiece" style="background:var(--asos)">paxta</div>
+      <div class="wpiece" style="background:var(--soz)">kor</div>
+      <div class="wpiece" style="background:var(--lug)">lar</div>
+      <div class="wpiece" style="background:var(--snt)">ga</div>
+    </div>
+    <div class="wlegend">
+      <span><i style="background:var(--asos)"></i>asos</span>
+      <span><i style="background:var(--soz)"></i>so'z yasovchi</span>
+      <span><i style="background:var(--lug)"></i>lug'aviy shakl yasovchi</span>
+      <span><i style="background:var(--snt)"></i>sintaktik shakl yasovchi</span>
+    </div>
+  `;
+
+  const cards = state.topics.map(t=>{
+    const isDone = !!state.progress.completed[t.id];
+    return `
+      <div class="topic-card" data-open-topic="${esc(t.id)}">
+        ${isDone ? `<span class="done-badge">✓ Tugallandi</span>` : ''}
+        <div class="top-row"><span class="ic">${esc(t.icon||'📘')}</span><span class="kicker">${esc(t.kicker||'')}</span></div>
+        <h4>${esc(t.title)}</h4>
+        <p>${esc(t.desc||'')}</p>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="hero">
+      <h2 class="disp">Xush kelibsiz, ${esc(state.user.name)}</h2>
+      <p>Har bir so'z — kichik bloklardan yasaladi. Mavzuni tanlang va boshlang.</p>
+      ${wordDemo}
+    </div>
+
+    <div class="overall-box">
+      <div class="ring">
+        <svg width="66" height="66" viewBox="0 0 66 66">
+          <circle class="ring-track" cx="33" cy="33" r="28"></circle>
+          <circle class="ring-fill" cx="33" cy="33" r="28" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"></circle>
+        </svg>
+        <div class="ring-label">${pct}%</div>
+      </div>
+      <div class="overall-text">
+        <h3>Umumiy progress</h3>
+        <p>${done} / ${total} mavzu tugallandi</p>
+      </div>
+      <div class="cert-cta">
+        ${done>=total && total>0 ? `<button class="btn btn-teal" data-nav="cert">🏆 Sertifikatni ko'rish</button>` : ''}
+      </div>
+    </div>
+
+    <div class="topic-grid">${cards || `<p style="color:var(--ink-faint);">Mavzular yuklanmoqda...</p>`}</div>
+  `;
+}
+
+function openTopic(id){
+  const t = state.topics.find(x=>x.id===id);
+  if(!t) return;
+  state.currentTopic = t;
+  state.view = 'topic';
+  render();
+}
+
+function renderTopic(){
+  const t = state.currentTopic;
+  if(!t) return `<div class="loader">Mavzu topilmadi.</div>`;
+
+  const steps = (t.steps||[]).map((s,i)=>`
+    <div class="step-card">
+      <span class="snum">${i+1}</span><h3>${esc(s.title)}</h3>
+      <p class="stext">${esc(s.text)}</p>
+      ${s.tip ? `<div class="step-tip"><b>💡 Maslahat:</b> ${esc(s.tip)}</div>` : ''}
+    </div>
+  `).join('');
+
+  const answered = state.progress.quiz_answered[t.id] || [];
+  const quiz = t.quiz || [];
+  const allAnswered = quiz.length>0 && answered.length === quiz.length && answered.every(a=>a!==null && a!==undefined);
+
+  const qcards = quiz.map((q,qi)=>{
+    const picked = answered[qi];
+    const isAnswered = picked !== undefined && picked !== null;
+    const opts = q.opts.map((opt,oi)=>{
+      let cls='opt-btn';
+      let disabled = isAnswered ? 'disabled' : '';
+      if(isAnswered){
+        if(oi===q.correct) cls+=' correct';
+        else if(oi===picked) cls+=' wrong';
+        else cls+=' dim';
+      }
+      return `<button class="${cls}" data-act="pick" data-qi="${qi}" data-oi="${oi}" ${disabled}>${esc(opt)}</button>`;
+    }).join('');
+    return `
+      <div class="qcard">
+        <div class="qn">Savol ${qi+1} / ${quiz.length}</div>
+        <div class="qtext">${esc(q.q)}</div>
+        <div class="opts">${opts}</div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <button class="back-link" data-nav="home">← Mundarijaga qaytish</button>
+    <div class="topic-header">
+      <div class="kicker">${esc(t.kicker||'')}</div>
+      <h1 class="disp">${esc(t.icon||'')} ${esc(t.title)}</h1>
+      <p>${esc(t.desc||'')}</p>
+    </div>
+    ${steps}
+    ${quiz.length ? `
+      <div class="quiz-heading disp">🧠 Bilimingizni sinang</div>
+      ${qcards}
+    ` : ''}
+    ${allAnswered ? `<div class="topic-complete-banner">✓ Ushbu mavzu tugallandi!</div>` : ''}
+  `;
+}
+
+async function pickOption(qi, oi){
+  const t = state.currentTopic;
+  if(!state.progress.quiz_answered[t.id]) state.progress.quiz_answered[t.id] = new Array((t.quiz||[]).length).fill(null);
+  const arr = state.progress.quiz_answered[t.id];
+  if(arr[qi] !== null && arr[qi] !== undefined) return;
+  arr[qi] = oi;
+  const quiz = t.quiz || [];
+  const allAnswered = arr.length === quiz.length && arr.every(a=>a!==null && a!==undefined);
+  if(allAnswered) state.progress.completed[t.id] = true;
+  render();
+  await saveProgress();
+}
+
+function renderCert(){
+  const { done, total } = computeOverall();
+  if(!(total>0 && done>=total)){
+    return `<div class="loader">Sertifikat uchun barcha mavzularni tugatishingiz kerak.</div>`;
+  }
+  return `
+    <div class="cert-wrap">
+      <div class="cert-card">
+        <div class="cert-top">
+          <div class="cert-mark">MRF</div>
+          <div class="cert-eyebrow">MaktabHub · Morfemika</div>
+        </div>
+        <div class="cert-title disp">Sertifikat</div>
+        <div class="cert-body">Ushbu sertifikat quyidagi shaxsning<br>«Morfemika» kursidagi barcha mavzularni<br>muvaffaqiyatli yakunlaganini tasdiqlaydi:</div>
+        <input type="text" id="cert-name" class="cert-name-field" placeholder="F.I.Sh. / muassasa nomi" value="${esc(state.user.name)}">
+        <div class="cert-hint no-print">Ism va muassasa nomini kiriting — u chop etilgan sertifikatda ko'rinadi</div>
+        <div class="cert-foot">
+          <div class="cert-date">${new Date().toLocaleDateString('uz-UZ',{year:'numeric',month:'long',day:'numeric'})}</div>
+          <div class="cert-seal">TASDIQ<br>LANGAN</div>
+        </div>
+      </div>
+      <div class="cert-actions no-print">
+        <button class="btn btn-teal" data-act="print">🖨️ Chop etish / PDF saqlash</button>
+        <button class="btn btn-ghost" data-nav="home">Bosh sahifaga qaytish</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ====================== EVENTS ====================== */
+function wireGlobal(){
+  root.querySelectorAll('[data-nav]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const target = el.dataset.nav;
+      if(target==='home'){ state.view='home'; render(); }
+      if(target==='cert'){ state.view='cert'; render(); }
+    });
+  });
+  root.querySelectorAll('[data-open-topic]').forEach(el=>{
+    el.addEventListener('click', ()=> openTopic(el.dataset.openTopic));
+  });
+  root.querySelectorAll('[data-act="pick"]').forEach(el=>{
+    el.addEventListener('click', ()=> pickOption(parseInt(el.dataset.qi), parseInt(el.dataset.oi)));
+  });
+  const logoutBtn = root.querySelector('[data-act="logout"]');
+  if(logoutBtn) logoutBtn.addEventListener('click', ()=>{
+    state = { user:null, view:'login', topics:[], progress:{completed:{},quiz_answered:{}}, currentTopic:null, loading:false, loginError:'' };
+    render();
+  });
+  const printBtn = root.querySelector('[data-act="print"]');
+  if(printBtn) printBtn.addEventListener('click', ()=> window.print());
+}
+
+/* ====================== INIT ====================== */
+render();
+</script>
+</body>
+</html>
